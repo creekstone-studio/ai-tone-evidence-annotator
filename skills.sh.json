@@ -1,0 +1,8 @@
+{
+  "groupings": [
+    {
+      "name": "General",
+      "skills": ["ai-tone-evidence-annotator"]
+    }
+  ]
+}
