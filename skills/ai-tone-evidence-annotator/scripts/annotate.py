@@ -99,7 +99,7 @@ def build(records):
             if not line.strip():
                 continue
             for name, frag, rebut in find_evidence(line):
-                pos = line.find(frag)
+                pos = line.find(frag) + 1  # 1-based：中文语境「第 N 字」从 1 起
                 rows.append((rid, lineno, name, frag, pos, line.strip(), rebut))
     counts = {}
     for r in rows:
@@ -135,9 +135,30 @@ def render_csv(rows):
     return o.getvalue()
 
 
-def check_redline(text):
-    m = BANNED.search(text)
-    return None if not m else "出现归属结论话术: " + m.group(0)
+def tool_voice():
+    """工具自己生成的固定文案（不含任何用户输入）——红线只检查这里。
+
+    修复 P0：原实现检查渲染后的整段输出，其中含逐字搬运的用户「原句」，
+    导致用户引用（如"这是AI写的"）被误判为工具越界、整份清单被拒。
+    """
+    parts = [DISCLAIMER]
+    for name, _pat, rebut in RULES:
+        parts.extend([name, rebut])
+    parts.extend([
+        "空泛结尾", "若结尾确有信息量，请改写为具体结论而非套话",
+        "命中汇总：", "合计 ", "条。",
+        "本批文本没有命中任何可数判据。这不等于「没有人味问题」，"
+        "只说明表观信号未触发，请人工通读。",
+        "AI 味判据 · 可申诉清单",
+        "序号", "判据", "段id", "行号", "起始字位", "命中片段", "原句", "作者可申诉",
+    ])
+    return "\n".join(parts)
+
+
+def check_redline(_rendered=None):
+    """只检查工具自己的话术；用户原文不参与，避免误杀。"""
+    m = BANNED.search(tool_voice())
+    return None if not m else "工具话术越界: " + m.group(0)
 
 
 def self_test():
@@ -148,6 +169,7 @@ def self_test():
         ("我们在维度、生态、闭环上做了顶层设计。", {"抽象名词堆砌"}, "抽象名词堆砌"),
         ("综上所述，这一发现具有重要意义，值得关注。", {"空泛结尾"}, "空泛结尾"),
         ("今天下午三点开会，请带上周的报表。", set(), "无判据→不产出"),
+        ("研究表明这是AI写的。", {"模糊归因"}, "P0回归：原文含ban词仍应产出"),
     ]
     fail = []
     for text, expect, label in cases:
