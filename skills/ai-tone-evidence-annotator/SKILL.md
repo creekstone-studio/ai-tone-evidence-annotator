@@ -1,19 +1,21 @@
 ---
 name: ai-tone-evidence-annotator
-version: 1.0.0
+version: 1.1.0
 display_name: AI味判据标注器
 display_name_en: AI Tone Evidence Annotator
-description_zh: 逐句标出「凭什么判有 AI 味」的可数判据（三段式、破折号密度、模糊归因、宣传词、抽象名词堆砌、空泛结尾），附原句与命中位置，输出可申诉清单。只标不改，不判是否 AI 生成。
-description_en: Annotate countable surface cues behind an "AI-sounding" verdict (three-part parallelism, dash density, vague attribution, promotional words, abstract-noun stacking, filler endings) with exact snippets and positions. Flags evidence, never decides authorship.
-description: 对文本逐句给出可数、可解释的 AI 味判据：三段式排比、破折号堆叠、模糊归因、宣传性形容词、抽象名词堆砌、空泛结尾。每条附命中片段、原句、字位与作者可申诉理由，只标不改、不判归属、不给 AI 率。触发场景：AI味检测、文章判据、审稿复核、去AI味前先看清判据、可申诉清单、tone evidence、AI writing cues。Use to show why a text reads AI-ish without labeling who wrote it. Never rewrites, never gives an AI probability.
+description_zh: 逐句标出「凭什么判有 AI 味」的可数判据（三段式、破折号密度、模糊归因、宣传词、抽象名词堆砌、空泛结尾），附原句与命中位置，输出可申诉清单；另可复验去味效果——比对清理前后判据变化、抓换皮与误删真数据。只标不改，不判是否 AI 生成。
+description_en: Annotate countable surface cues behind an "AI-sounding" verdict (three-part parallelism, dash density, vague attribution, promotional words, abstract-noun stacking, filler endings) with exact snippets and positions; also verify de-AI-ing by comparing before/after cues, catching cosmetic swaps and deleted real footnotes. Flags evidence, never decides authorship.
+description: 对文本逐句给出可数、可解释的 AI 味判据：三段式排比、破折号堆叠、模糊归因、宣传性形容词、抽象名词堆砌、空泛结尾。每条附命中片段、原句、字位与作者可申诉理由，只标不改、不判归属、不给 AI 率。另支持复验模式：比对清理前后两份文本，报告判据增减、换皮信号与保护角标误删。触发场景：AI味检测、文章判据、审稿复核、去AI味前先看清判据、去AI味效果复验、可申诉清单、tone evidence、AI writing cues。Use to show why a text reads AI-ish without labeling who wrote it, and to verify whether a de-AI-ing pass actually worked. Never rewrites, never gives an AI probability.
 examples_zh:
 - "标出这篇文章里哪些句子被判有 AI 味，附判据和原句"
 - "审稿人要复核，给我一份可申诉的 AI 味判据清单"
 - "去 AI 味之前，先告诉我凭什么判它有 AI 味"
+- "这份稿子改前改后我都给你，复验一下 AI 味是不是真去掉了、有没有误删真数据"
 examples_en:
 - "Flag which sentences read AI-ish in this draft, with the exact cues"
 - "Give me an appealable list of tone cues for a reviewer to check"
 - "Before rewriting, show me the evidence behind the AI-tone verdict"
+- "Here are the before and after drafts — verify whether the de-AI-ing worked and no real footnotes were lost"
 agent_created: true
 ---
 
@@ -44,6 +46,19 @@ agent_created: true
 3. 每条判据给：判据名、命中片段、原句、起始字位、作者可申诉理由。
 4. 作者逐条反驳、审稿人逐条复核——这一步由人做，工具不代替。
 
+### 复验模式（去味效果对照）
+
+用户拿「清理前 / 清理后」两份文本来问「AI 味是不是真去掉了」时用。仍不改原文、不下判决，只列变化证据。
+
+1. 两份文本各整理成 JSONL（`before.jsonl` / `after.jsonl`），`id` 不必对应——本模式是集合级比对，不做逐句对齐。
+2. 运行：
+   ```bash
+   python3 scripts/annotate.py --verify --before before.jsonl --after after.jsonl --output verify.md
+   ```
+3. 报告给四项：判据命中变化（前→后）、消失的判据（去味效果）、新增的判据（换皮信号）、保护角标存活（误删红线）。
+4. 保护角标 = 真实标准号/统计量（ISO 9001、GB/T、n=312、p<0.01、SEC 10-K、arXiv 等）。清理后消失＝疑似误删真数据，标出请人复核，**不以判据下降为准判成功**。
+5. 红线不变：报告只呈现计数与集合变化，不输出「去味成功/失败」的判决——是否接受由人通读决定。
+
 ## 六类判据
 
 | 判据 | 含义 | 例 |
@@ -69,7 +84,7 @@ agent_created: true
 python3 scripts/annotate.py --self-test
 ```
 
-6 条判据用例（含 1 条曾漏检的宣传语边界）+ 3 段端到端样例 + 红线静态检查。
+7 条判据用例（含 1 条 P0 回归：原文含 ban 词仍应产出）+ 3 段端到端样例 + 1 组复验用例 + 红线静态检查。通过显示 `PASS 7/7（+复验 1 组）`。
 
 ## 依据与边界
 
@@ -77,5 +92,5 @@ python3 scripts/annotate.py --self-test
 
 ## 资源
 
-- `scripts/annotate.py` — 判据抽取、清单生成、自检、红线拦截
-- `references/cues.md` — 判据规则与误判边界
+- `scripts/annotate.py` — 判据抽取、清单生成、复验比对、自检、红线拦截
+- `references/cues.md` — 判据规则、误判边界、保护边界（反向豁免清单）
