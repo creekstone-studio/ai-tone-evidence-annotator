@@ -1,15 +1,84 @@
-# AI味判据标注器 · ai-tone-evidence-annotator
+# AI 味判据标注器 · ai-tone-evidence-annotator
 
-Annotate countable surface cues behind an "AI-sounding" verdict (three-part parallelism, dash density, vague attribution, promotional words, abstract-noun stacking, filler endings) with exact snippets and positions. Flags evidence, never decides authorship.
+> 只标「凭什么判有 AI 味」的可数判据，不下归属结论、不改原文、不给 AI 率。
+> Flags the countable cues behind an "AI-sounding" verdict — never decides authorship, never rewrites, never gives an AI score.
 
-逐句标出「凭什么判有 AI 味」的可数判据（三段式、破折号密度、模糊归因、宣传词、抽象名词堆砌、空泛结尾），附原句与命中位置，输出可申诉清单。只标不改，不判是否 AI 生成。
+逐句标出可数、可解释的 AI 味表观判据，附命中片段、原句与字位，输出**可申诉清单**。中英文文本都支持。
+Annotates countable, explainable surface cues sentence by sentence, with the matched snippet, original line and position — output is an **appealable list**. Works on both Chinese and English text.
 
-## Install
+## 为什么 · Why
+
+投稿人被告知「有 AI 味」却不知哪句触发，审稿人只有结论无法复核；市面上的去 AI 味工具都在「帮你改」，没人告诉你「凭什么判」。本工具补这个反向位：把判据摊开，让人自己申诉。
+Authors are told "this sounds AI-generated" without knowing which sentence triggered it; reviewers have a verdict but no way to check it. Every de-AI tool rewrites — none shows the evidence. This tool fills that gap: it lays out the cues so a human can appeal.
+
+## 判据 · Cues
+
+| 判据 Cue | 中文触发 ZH | 英文触发 EN |
+|---|---|---|
+| 三段式排比 Three-part parallelism | 不仅…而且…更 | ❌ 不启用（英文此结构属正常修辞 / normal in EN prose） |
+| 破折号堆叠 Dashed inserts | —— —— —— | ❌ 不启用（英文破折号是标配 / standard punctuation in EN） |
+| 模糊归因 Vague attribution | 研究表明 / 数据显示 / 专家称 | research shows / studies suggest / experts say / it is widely believed |
+| 宣传性形容词 Promotional adjectives | 革命性 / 赋能 / 行业领先 | groundbreaking / cutting-edge / game-changing / revolutionary |
+| 抽象名词堆砌 Abstract-noun stacking | 维度、生态、闭环连用 | ⚠️ 需行业白名单，默认关闭 / gated behind a domain whitelist, off by default |
+| 空泛结尾 Filler ending | 综上所述…重要意义 | in conclusion… important / worth noting |
+| 翻译腔套话 Translationese | 基于…背景下，通过…方式 | By leveraging X, we seamlessly achieve Y / delve into / testament to |
+
+> 英文只启用**低误判**判据：架构成语（framework / ecosystem）在英文技术写作里是正经术语，乱标会砸掉「可申诉」的招牌。
+> English enables only **low-false-positive** cues: terms like framework/ecosystem are legitimate in EN technical writing — over-flagging would break the "appealable" promise.
+
+## 复验模式 · Verify mode
+
+去 AI 味之后，回答下一问：「这次改动作真去味了吗，有没有误删真数据？」对清理前后两份文本做集合级比对，不做逐句对齐。
+After a de-AI pass, answers the next question: "did it actually work, and did it delete any real data?" Compares before/after text at the set level — no sentence-level alignment.
+
+```bash
+python3 scripts/annotate.py --verify --before before.jsonl --after after.jsonl --output verify.md
+```
+
+报告四项 / The report has four parts:
+1. 判据命中变化 cue count before → after
+2. 消失的判据（去味效果）cues that disappeared (de-AI effect)
+3. 新增的判据（换皮信号：旧套话换成另一种 AI 腔）new cues (cosmetic swap signal)
+4. 保护角标存活（误删红线：ISO 9001 / n=312 / p<0.01 / SEC 10-K 等）protected-footnote survival (false-deletion red line)
+
+保护角标被删 → 标出请人复核，**不以判据下降为准判成功**。报告只列证据，不下「去味成功/失败」判决。
+Deleted footnotes → flagged for human review; **a drop in cue count alone never counts as success**. The report lists evidence, never rules "success/failure".
+
+## 用法 · Usage
+
+文本整理成 JSONL，每行一段 / Prepare JSONL, one segment per line:
+```jsonl
+{"id": "A1", "text": "研究表明，这一比例高达80%。"}
+{"id": "A2", "text": "Research shows this ratio reaches 80%."}
+```
+
+标注 / Annotate:
+```bash
+python3 scripts/annotate.py --input draft.jsonl --output cues.md --format md
+# --format csv 输出可归档表格 / archived table output
+```
+
+自检 / Self-test:
+```bash
+python3 scripts/annotate.py --self-test
+# 7 条判据用例 + 3 段端到端 + 1 组复验 + 红线静态检查
+# 7 cue cases + 3 end-to-end + 1 verify group + red-line static check
+```
+
+## 红线 · Red lines
+
+1. 不判归属（不输出「这是 AI 写的 / AI 率 XX%」）/ No authorship verdict ("AI-written" / "AI score XX%").
+2. 不改原文——逐字搬运，只标位置 / No rewriting — verbatim original, positions only.
+3. 不联网、不调 API / No network, no API calls.
+4. 不编造命中——片段必须是原文子串 / No fabricated hits — snippets must be substrings of the input.
+5. 不越界承诺——脚本静态拦截 / No overreaching claims — statically blocked by the script.
+
+## 安装 · Install
 
 ```bash
 npx skills add creekstone-studio/ai-tone-evidence-annotator
 ```
 
-## License
+## 许可 · License
 
 MIT

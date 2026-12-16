@@ -21,13 +21,21 @@ import sys
 
 DISCLAIMER = (
     "本清单只列可数的表层判据及其命中位置，不判定文字是否由 AI 生成，"
-    "也不给出「AI 率」。判据命中不等于结论——作者可逐条反驳，审稿人须自行复核。"
+    "也不给出「AI 率」。判据命中不等于结论——作者可逐条反驳，审稿人须自行复核。\n"
+    "This list shows only countable surface cues and their positions. It never decides "
+    "authorship and gives no AI probability. A cue hit is not a verdict — the author may "
+    "appeal each item, and the reviewer must verify independently."
 )
 
-# 越界话术：出现即红线失败
+# 越界话术：出现即红线失败（中文断言式 + 英文断言式）。
+# 英文版只拦「断言式」话术；免责声明里的否定式表述（gives no AI probability）不命中。
 BANNED = re.compile(
     r"(?:判定为AI|确认为AI|确定为AI|这是AI写|AI生成率|AI率\s*\d|"
-    r"非AI生成|人写的|确定是人|AI含量|必然是AI|一定是AI)"
+    r"非AI生成|人写的|确定是人|AI含量|必然是AI|一定是AI|"
+    r"this (?:text|draft|content) is (?:ai|artificially)[- ]?(?:generated|written)|"
+    r"ai probability (?:is|of|score)|definitely (?:ai|human)-?(?:written|generated)|"
+    r"authored by ai|ai[- ]generated with \d+\s*% confidence)",
+    re.IGNORECASE,
 )
 
 # 每条判据：(名字, 正则, 反驳提示)
@@ -51,6 +59,29 @@ RULES = [
 
 # 空泛结尾套话：单独一类，常见于「总之…值得…」
 FILLER = re.compile(r"(?:总之|综上所述|总而言之)[^。\n]{0,80}(?:值得|重要|意义|启示|需(?:要)?(?:注意|关注))")
+
+# 英文判据：只启用低误判的四类。名字带 [EN] 后缀，与中文判据区分。
+# 刻意不启用：三段式（英文正常修辞）、破折号（标配标点）、抽象名词堆砌（framework/ecosystem 是正经术语）。
+# 来源：ai-clean-master 底线词表（MIT），只取判据不取清理执行。
+RULES_EN = [
+    ("模糊归因 [EN]", re.compile(
+        r"(?:research (?:shows|indicates|suggests)|studies (?:show|indicate|suggest)|"
+        r"experts (?:say|claim|believe)|it is widely (?:believed|known|accepted)|"
+        r"according to (?:research|studies|experts)|data (?:shows|suggests))", re.IGNORECASE),
+     "Supply the specific study and publisher to appeal; without a subject it should be revised."),
+    ("宣传性形容词 [EN]", re.compile(
+        r"(?:groundbreaking|cutting-edge|game-changing|revolutionary|paradigm[- ]shift|"
+        r"best-in-class|world-class|unprecedented|transformative|state-of-the-art)", re.IGNORECASE),
+     "A real evaluation or industry term is not a cue; give evidence or use neutral wording."),
+    ("翻译腔套话 [EN]", re.compile(
+        r"(?:by leveraging [^.]{1,80}?(?:seamlessly|effectively|successfully)|"
+        r"delve into|testament to|rich tapestry|unlock the full potential|"
+        r"in today'?s (?:fast-paced|digital|ever-evolving))", re.IGNORECASE),
+     "Rewrite as a plain cause-and-effect sentence; these are stock LLM phrases."),
+]
+FILLER_EN = re.compile(
+    r"(?:in conclusion|to summarize|in summary|overall)[^.\n]{0,120}"
+    r"(?:important|significant|worth noting|valuable|key takeaway)", re.IGNORECASE)
 
 # 保护边界：可数的真实角标特征。命中＝真实信息，标注/清理时不得当作 AI 味处理。
 # 来源：ai-clean-master 行业角标保护规则（MIT），只取判据不取清理执行。
@@ -96,7 +127,8 @@ def find_evidence(text):
     """返回 [(判据名, 命中片段, 反驳提示)]，片段均为原文子串。"""
     out = []
     seen = set()
-    for name, pat, rebut in RULES:
+    # 中文判据 + 英文判据两套都跑；名字天然带 [EN] 后缀区分，无需语言检测。
+    for name, pat, rebut in RULES + RULES_EN:
         for m in pat.finditer(text):
             frag = m.group(0).strip()
             key = (name, frag)
@@ -109,6 +141,12 @@ def find_evidence(text):
         if frag and key not in seen:
             seen.add(key)
             out.append(("空泛结尾", frag, "若结尾确有信息量，请改写为具体结论而非套话"))
+    for m in FILLER_EN.finditer(text):
+        frag = m.group(0).strip()
+        key = ("空泛结尾 [EN]", frag)
+        if frag and key not in seen:
+            seen.add(key)
+            out.append(("空泛结尾 [EN]", frag, "Rewrite the ending as a concrete conclusion, not a cliché."))
     return out
 
 
@@ -273,10 +311,11 @@ def tool_voice():
     导致用户引用（如"这是AI写的"）被误判为工具越界、整份清单被拒。
     """
     parts = [DISCLAIMER]
-    for name, _pat, rebut in RULES:
+    for name, _pat, rebut in RULES + RULES_EN:
         parts.extend([name, rebut])
     parts.extend([
         "空泛结尾", "若结尾确有信息量，请改写为具体结论而非套话",
+        "空泛结尾 [EN]", "Rewrite the ending as a concrete conclusion, not a cliché.",
         "命中汇总：", "合计 ", "条。",
         "本批文本没有命中任何可数判据。这不等于「没有人味问题」，"
         "只说明表观信号未触发，请人工通读。",
@@ -362,13 +401,35 @@ def self_test():
     if "疑似误删真数据" not in vrep or "复核提示" not in vrep:
         fail.append("复验报告缺误删提示或复核提示")
 
-    print("[self-test] 判据用例 %d 条 / 端到端 %d 段 / 产出 %d 条 / 复验用例 1 组" % (
-        len(cases), len(records), len(rows)))
+    # 英文判据用例（独立一组，不改变 7 条中文用例计数口径）
+    en_cases = [
+        ("Research shows that this ratio reaches 80%.", {"模糊归因 [EN]"}, "EN vague attribution"),
+        ("This is a groundbreaking, cutting-edge platform.", {"宣传性形容词 [EN]"}, "EN promo adjectives"),
+        ("By leveraging advanced mechanisms, we seamlessly achieve the goal.",
+         {"翻译腔套话 [EN]"}, "EN translationese"),
+        ("In conclusion, this finding is important for the field.", {"空泛结尾 [EN]"}, "EN filler ending"),
+        ("We shipped the build at 3pm and the tests passed.", set(), "EN no cue → no output"),
+        # 英文术语不应误命中抽象名词堆砌（该判据只启用于中文）
+        ("The framework and ecosystem are well documented.", set(), "EN legit terms not flagged"),
+    ]
+    en_fail = 0
+    for text, expect, label in en_cases:
+        got = {n for n, _, _ in find_evidence(text)}
+        if expect and not expect.issubset(got):
+            fail.append("EN漏命中: %s 期望 %s 得到 %s" % (label, expect, got))
+            en_fail += 1
+        if not expect and got:
+            fail.append("EN误命中: %s -> %s" % (label, got))
+            en_fail += 1
+
+    print("[self-test] 判据用例 %d 条 / 端到端 %d 段 / 产出 %d 条 / 复验 1 组 / 英文 %d 条" % (
+        len(cases), len(records), len(rows), len(en_cases)))
     if fail:
         for f in fail:
             print("  FAIL " + f)
         return 1
-    print("[self-test] PASS %d/%d（+复验 1 组）" % (len(cases), len(cases)))
+    print("[self-test] PASS %d/%d（+复验 1 组 +英文 %d 条）" % (
+        len(cases), len(cases), len(en_cases)))
     return 0
 
 
