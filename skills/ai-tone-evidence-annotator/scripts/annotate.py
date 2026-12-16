@@ -52,6 +52,45 @@ RULES = [
 # 空泛结尾套话：单独一类，常见于「总之…值得…」
 FILLER = re.compile(r"(?:总之|综上所述|总而言之)[^。\n]{0,80}(?:值得|重要|意义|启示|需(?:要)?(?:注意|关注))")
 
+# 保护边界：可数的真实角标特征。命中＝真实信息，标注/清理时不得当作 AI 味处理。
+# 来源：ai-clean-master 行业角标保护规则（MIT），只取判据不取清理执行。
+# 只收「表形可数」的标准号/统计量，不做语义判断。
+PROTECTED = re.compile(
+    r"(?:"
+    r"\bISO\s?\d{4,5}(?:[-\s]\d+)*(?:[\s/][A-Z]\d+)?"
+    r"|\bGB/T\s?\d+(?:-\d+)?"
+    r"|\bIEC\s?\d{4,5}(?:-\d+)?"
+    r"|\bASTM\s?[A-Z]\d+"
+    r"|\bn\s*=\s*\d+"
+    r"|\bp\s*[<≤]\s*0?\.\d+"
+    r"|\b\d{2,3}%\s*CI\s*\[[^\]]+\]"
+    r"|\bFDA\s?\d{3}\(k\)"
+    r"|国械注准\s*\d+"
+    r"|Non-GAAP"
+    r"|SEC\s?Form\s?10-K"
+    r"|\bEBITDA\b"
+    r"|Source:\s*(?:Wind|Bloomberg|彭博)"
+    r"|过往业绩不代表未来收益"
+    r"|\bScope\s*[123]\b"
+    r"|\bISO\s?14064\b"
+    r"|\btCO2e\b"
+    r"|\bLCOE\b"
+    r"|\b(?:IEEE|ACM|arXiv)\b"
+    r"|基金项目(?:编号)?\s*[:：]?\s*\d+"
+    r")",
+    re.IGNORECASE,
+)
+
+VERIFY_DISCLAIMER = (
+    "本报告只呈现清理前后的表层判据计数变化与保护角标存活情况，"
+    "不判定去味是否成功，也不判定文字作者。是否接受清理结果，由人复核决定。"
+)
+
+
+def find_protected(text):
+    """返回保护角标片段集合（原文子串）；命中即真实信息，不得当 AI 味处理。"""
+    return {m.group(0).strip() for m in PROTECTED.finditer(text) if m.group(0).strip()}
+
 
 def find_evidence(text):
     """返回 [(判据名, 命中片段, 反驳提示)]，片段均为原文子串。"""
@@ -107,6 +146,98 @@ def build(records):
     return rows, counts
 
 
+def collect_protected(records):
+    """把多条记录里的保护角标汇总成一个集合。"""
+    out = set()
+    for _rid, text in records:
+        out |= find_protected(text)
+    return out
+
+
+def verify(before, after):
+    """集合级复验：不做逐句对齐，只做计数与集合比较。
+
+    返回 dict：
+      counts_before / counts_after : 判据名 -> 命中条数
+      total_before / total_after   : 命中总条数
+      disappeared                  : 清理前命中、清理后归零的判据名（消失的 AI 味）
+      emerged                      : 清理前无、清理后新出现的判据名（清理引入的新 AI 味）
+      prot_before / prot_after     : 保护角标片段集合
+      prot_lost                    : 清理前有、清理后消失的保护角标（疑似误删真数据）
+    """
+    _rows_b, counts_b = build(before)
+    _rows_a, counts_a = build(after)
+    keys = set(counts_b) | set(counts_a)
+    disappeared = sorted(k for k in keys if counts_b.get(k, 0) > 0 and counts_a.get(k, 0) == 0)
+    emerged = sorted(k for k in keys if counts_b.get(k, 0) == 0 and counts_a.get(k, 0) > 0)
+    prot_b = collect_protected(before)
+    prot_a = collect_protected(after)
+    return {
+        "counts_before": counts_b,
+        "counts_after": counts_a,
+        "total_before": sum(counts_b.values()),
+        "total_after": sum(counts_a.values()),
+        "disappeared": disappeared,
+        "emerged": emerged,
+        "prot_before": prot_b,
+        "prot_after": prot_a,
+        "prot_lost": sorted(prot_b - prot_a),
+    }
+
+
+def render_verify(v):
+    """把复验结果渲染成可申诉风格的报告——列证据，不下通过/不通过判决。"""
+    o = io.StringIO()
+    o.write("# AI 味复验报告 · 清理前 → 清理后\n\n")
+    o.write(VERIFY_DISCLAIMER + "\n\n")
+
+    o.write("## 一、判据命中变化\n\n")
+    tb, ta = v["total_before"], v["total_after"]
+    delta = ta - tb
+    if delta < 0:
+        trend = "下降 %d 条" % (-delta)
+    elif delta > 0:
+        trend = "上升 %d 条" % delta
+    else:
+        trend = "持平"
+    o.write("清理前 %d 条 → 清理后 %d 条（%s）。\n\n" % (tb, ta, trend))
+
+    o.write("| 判据 | 清理前 | 清理后 |\n|---|---:|---:|\n")
+    keys = sorted(set(v["counts_before"]) | set(v["counts_after"]))
+    for k in keys:
+        o.write("| %s | %d | %d |\n" % (
+            k, v["counts_before"].get(k, 0), v["counts_after"].get(k, 0)))
+    o.write("\n")
+
+    o.write("## 二、消失的判据（去味效果）\n\n")
+    if v["disappeared"]:
+        o.write("清理后归零：%s。\n\n" % "、".join(v["disappeared"]))
+    else:
+        o.write("无判据归零——表观 AI 味信号一条都没消失。\n\n")
+
+    o.write("## 三、新增的判据（换皮信号）\n\n")
+    if v["emerged"]:
+        o.write("清理后新出现：%s。\n" % "、".join(v["emerged"]))
+        o.write("注意：旧套话可能被换成了另一种 AI 腔，这不算真去味。请人工看这几类。\n\n")
+    else:
+        o.write("无新增判据类型。\n\n")
+
+    o.write("## 四、保护角标存活（误删红线）\n\n")
+    o.write("清理前 %d 处 → 清理后 %d 处。\n\n" % (
+        len(v["prot_before"]), len(v["prot_after"])))
+    if v["prot_lost"]:
+        o.write("**疑似误删真数据**：%s。\n\n" % "、".join("`%s`" % s for s in v["prot_lost"]))
+        o.write("这些是标准号/统计量，不是 AI 味。请人工复核——若确被删除，判去味失败，不以判据下降为准。\n\n")
+    else:
+        o.write("保护角标全部存活，未发现误删。\n\n")
+
+    o.write("---\n\n")
+    o.write("复核提示：本报告为集合级比对，不做逐句对齐；命中数下降不等于内容变好。")
+    o.write("是否接受清理结果，须由人通读原文后决定。\n\n")
+    o.write(VERIFY_DISCLAIMER + "\n")
+    return o.getvalue()
+
+
 def render_md(rows, counts):
     o = io.StringIO()
     o.write("# AI 味判据 · 可申诉清单\n\n")
@@ -151,6 +282,15 @@ def tool_voice():
         "只说明表观信号未触发，请人工通读。",
         "AI 味判据 · 可申诉清单",
         "序号", "判据", "段id", "行号", "起始字位", "命中片段", "原句", "作者可申诉",
+        # 复验模式固定话术
+        VERIFY_DISCLAIMER,
+        "AI 味复验报告 · 清理前 → 清理后",
+        "一、判据命中变化", "二、消失的判据（去味效果）",
+        "三、新增的判据（换皮信号）", "四、保护角标存活（误删红线）",
+        "清理前", "清理后", "判据", "持平", "下降 ", "上升 ",
+        "疑似误删真数据", "保护角标全部存活，未发现误删",
+        "旧套话可能被换成了另一种 AI 腔，这不算真去味。请人工看这几类。",
+        "复核提示：本报告为集合级比对，不做逐句对齐；命中数下降不等于内容变好。",
     ])
     return "\n".join(parts)
 
@@ -196,12 +336,39 @@ def self_test():
     csvout = render_csv(rows)
     if "作者可申诉" not in csvout or "起始字位" not in csvout:
         fail.append("CSV 缺列")
-    print("[self-test] 判据用例 %d 条 / 端到端 %d 段 / 产出 %d 条" % (len(cases), len(records), len(rows)))
+    # 复验模式用例（独立一组，不改变上面 7 条判据用例的计数口径）
+    before = [
+        ("B1", "研究表明，这一比例高达80%。"),
+        ("B2", "我们在维度、生态、闭环上做了顶层设计。"),
+        ("B3", "测量遵循 ISO 9001 标准，样本 n=312，p<0.01。"),
+    ]
+    after = [
+        ("A1", "根据 2025 年年度报告，这一比例为80%。"),  # 模糊归因消失
+        ("A2", "我们在维度、生态、闭环上做了顶层设计。"),  # 抽象名词堆砌未动
+        ("A3", "测量遵循 GB/T 标准，样本 n=312，p<0.01。"),  # ISO 被换成 GB/T：保护角标变了
+    ]
+    v = verify(before, after)
+    if v["total_after"] >= v["total_before"]:
+        fail.append("复验：判据总数未下降（用例设计应下降）")
+    if "模糊归因" not in v["disappeared"]:
+        fail.append("复验：应检出『模糊归因』消失，得到 %s" % v["disappeared"])
+    if "ISO 9001" not in v["prot_lost"]:
+        fail.append("复验：应检出 ISO 9001 保护角标丢失，得到 %s" % v["prot_lost"])
+    if "n=312" in v["prot_lost"] or "p<0.01" in v["prot_lost"]:
+        fail.append("复验：存活的统计量被误判为丢失")
+    vrep = render_verify(v)
+    if check_redline(vrep):
+        fail.append("复验报告红线：" + check_redline(vrep))
+    if "疑似误删真数据" not in vrep or "复核提示" not in vrep:
+        fail.append("复验报告缺误删提示或复核提示")
+
+    print("[self-test] 判据用例 %d 条 / 端到端 %d 段 / 产出 %d 条 / 复验用例 1 组" % (
+        len(cases), len(records), len(rows)))
     if fail:
         for f in fail:
             print("  FAIL " + f)
         return 1
-    print("[self-test] PASS %d/%d" % (len(cases), len(cases)))
+    print("[self-test] PASS %d/%d（+复验 1 组）" % (len(cases), len(cases)))
     return 0
 
 
@@ -211,11 +378,30 @@ def main():
     ap.add_argument("--output", help="输出 .md 或 .csv")
     ap.add_argument("--format", choices=("md", "csv"), default="md")
     ap.add_argument("--self-test", action="store_true")
+    ap.add_argument("--verify", action="store_true", help="复验模式：比对清理前后两份 JSONL")
+    ap.add_argument("--before", help="复验：清理前 JSONL")
+    ap.add_argument("--after", help="复验：清理后 JSONL")
     args = ap.parse_args()
     if args.self_test:
         return self_test()
+    if args.verify:
+        if not args.before or not args.after:
+            ap.error("复验模式需要 --before 和 --after 两个 JSONL 文件")
+        v = verify(read_records(args.before), read_records(args.after))
+        text = render_verify(v)
+        bad = check_redline(text)
+        if bad:
+            print("红线失败: " + bad, file=sys.stderr)
+            return 2
+        if args.output:
+            pathlib.Path(args.output).write_text(text, encoding="utf-8")
+            print("已写出 %s：判据 %d→%d，保护角标疑似误删 %d 处" % (
+                args.output, v["total_before"], v["total_after"], len(v["prot_lost"])))
+        else:
+            sys.stdout.write(text)
+        return 0
     if not args.input:
-        ap.error("需要 --input 或 --self-test")
+        ap.error("需要 --input / --verify 或 --self-test")
     rows, counts = build(read_records(args.input))
     fmt = args.format
     if args.output and args.output.lower().endswith(".csv"):
