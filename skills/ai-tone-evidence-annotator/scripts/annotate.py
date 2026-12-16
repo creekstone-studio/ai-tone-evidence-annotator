@@ -117,6 +117,167 @@ VERIFY_DISCLAIMER = (
     "不判定去味是否成功，也不判定文字作者。是否接受清理结果，由人复核决定。"
 )
 
+DISCLAIMER_EN = (
+    "This list shows only countable surface cues and their positions. It never decides "
+    "authorship and gives no AI probability. A cue hit is not a verdict — the author may "
+    "appeal each item, and the reviewer must verify independently."
+)
+
+VERIFY_DISCLAIMER_EN = (
+    "This report only shows surface-cue count changes and protected-footnote survival "
+    "before/after cleanup. It does not judge whether de-AI succeeded, nor who wrote the text. "
+    "Whether to accept the cleanup is a human decision after review."
+)
+
+# 运行时双语文案表。zh 字符串与原实现逐字一致——保证默认模式与 self_test 断言不变。
+UI = {
+    "zh": {
+        "title": "# AI 味判据 · 可申诉清单",
+        "no_hits": "本批文本没有命中任何可数判据。这不等于「没有人味问题」，"
+                   "只说明表观信号未触发，请人工通读。\n",
+        "summary_prefix": "命中汇总：",
+        "summary_suffix": "，合计 %d 条。\n\n",
+        "item_loc": "第 %d 行 · 第 %d 字",
+        "label_snippet": "命中片段",
+        "label_original": "原句",
+        "label_rebut": "作者可申诉",
+        "csv_header": ["序号", "判据", "段id", "行号", "起始字位", "命中片段", "原句", "作者可申诉"],
+        "v_title": "# AI 味复验报告 · 清理前 → 清理后",
+        "v_s1": "## 一、判据命中变化",
+        "v_s2": "## 二、消失的判据（去味效果）",
+        "v_s3": "## 三、新增的判据（换皮信号）",
+        "v_s4": "## 四、保护角标存活（误删红线）",
+        "v_before": "清理前", "v_after": "清理后", "v_cue": "判据",
+        "v_trend_down": "下降 %d 条", "v_trend_up": "上升 %d 条", "v_trend_flat": "持平",
+        "v_change": "清理前 %d 条 → 清理后 %d 条（%s）。\n\n",
+        "v_tbl_header": "| 判据 | 清理前 | 清理后 |\n|---|---:|---:|\n",
+        "v_disappeared": "清理后归零：%s。\n\n",
+        "v_dis_none": "无判据归零——表观 AI 味信号一条都没消失。\n\n",
+        "v_emerged": "清理后新出现：%s。\n",
+        "v_emerge_note": "注意：旧套话可能被换成了另一种 AI 腔，这不算真去味。请人工看这几类。\n\n",
+        "v_em_none": "无新增判据类型。\n\n",
+        "v_prot_count": "清理前 %d 处 → 清理后 %d 处。\n\n",
+        "v_prot_lost": "**疑似误删真数据**：%s。\n\n",
+        "v_prot_note": "这些是标准号/统计量，不是 AI 味。请人工复核——若确被删除，判去味失败，不以判据下降为准。\n\n",
+        "v_prot_ok": "保护角标全部存活，未发现误删。\n\n",
+        "v_review": "复核提示：本报告为集合级比对，不做逐句对齐；命中数下降不等于内容变好。\n",
+        "v_final": "是否接受清理结果，须由人通读原文后决定。\n\n",
+        "cli_desc": "AI味判据标注器：只标可数判据，不判归属、不改原文",
+        "h_input": "输入 JSONL 文件", "h_output": "输出 .md 或 .csv",
+        "h_selftest": "运行自检", "h_verify": "复验模式：比对清理前后两份 JSONL",
+        "h_before": "复验：清理前 JSONL", "h_after": "复验：清理后 JSONL",
+        "h_lang": "输出语言：zh（中文）/ en（英文），默认 zh",
+        "err_verify": "复验模式需要 --before 和 --after 两个 JSONL 文件",
+        "err_no_input": "需要 --input / --verify 或 --self-test",
+        "redline": "红线失败: ",
+        "ok_verify": "已写出 %s：判据 %d→%d，保护角标疑似误删 %d 处",
+        "ok_annotate": "已写出 %s：%d 条判据命中（%s）",
+        "err_no_file": "输入文件不存在: ",
+        "err_bad_json": "第 %d 行不是合法 JSON: %s",
+        "err_missing": "第 %d 行缺 id 或 text 字段",
+    },
+    "en": {
+        "title": "# AI-tone cues · appealable list",
+        "no_hits": "No countable cue matched in this batch. This does not mean 'no human-tone "
+                   "problem' — only that surface signals did not trigger; please read it manually.\n",
+        "summary_prefix": "Cue summary: ",
+        "summary_suffix": ", total %d.\n\n",
+        "item_loc": "line %d · char %d",
+        "label_snippet": "Matched snippet",
+        "label_original": "Original line",
+        "label_rebut": "Appeal hint",
+        "csv_header": ["#", "Cue", "Seg ID", "Line", "Char", "Matched snippet", "Original line", "Appeal hint"],
+        "v_title": "# AI-tone verify report · before → after",
+        "v_s1": "## 1. Cue count change",
+        "v_s2": "## 2. Disappeared cues (de-AI effect)",
+        "v_s3": "## 3. New cues (cosmetic-swap signal)",
+        "v_s4": "## 4. Protected-footnote survival (false-deletion red line)",
+        "v_before": "Before", "v_after": "After", "v_cue": "Cue",
+        "v_trend_down": "down %d", "v_trend_up": "up %d", "v_trend_flat": "unchanged",
+        "v_change": "Before: %d cues → after: %d cues (%s).\n\n",
+        "v_tbl_header": "| Cue | Before | After |\n|---|---:|---:|\n",
+        "v_disappeared": "Zeroed after cleanup: %s.\n\n",
+        "v_dis_none": "No cue zeroed — not a single surface AI-tone signal disappeared.\n\n",
+        "v_emerged": "New after cleanup: %s.\n",
+        "v_emerge_note": "Note: old stock phrases may have been swapped for another AI tone — "
+                         "not a real de-AI pass. Review these cues manually.\n\n",
+        "v_em_none": "No new cue types.\n\n",
+        "v_prot_count": "Before: %d → after: %d.\n\n",
+        "v_prot_lost": "**Possible false deletion of real data**: %s.\n\n",
+        "v_prot_note": "These are standard IDs / statistics, not AI-tone cues. Review manually — "
+                       "if truly deleted, the de-AI pass fails regardless of any cue-count drop.\n\n",
+        "v_prot_ok": "All protected footnotes survived; no false deletion found.\n\n",
+        "v_review": "Review note: this is a set-level comparison, not sentence-by-sentence "
+                    "alignment; a lower cue count does not mean better content.\n",
+        "v_final": "Whether to accept the cleanup is a human decision after reading the original.\n\n",
+        "cli_desc": "AI-tone cue annotator: flags countable cues only; no authorship verdict, no rewriting",
+        "h_input": "input JSONL file", "h_output": "output .md or .csv",
+        "h_selftest": "run self-test", "h_verify": "verify mode: compare before/after JSONL",
+        "h_before": "verify: before JSONL", "h_after": "verify: after JSONL",
+        "h_lang": "output language: zh (Chinese) / en (English), default zh",
+        "err_verify": "verify mode needs both --before and --after JSONL files",
+        "err_no_input": "need --input / --verify or --self-test",
+        "redline": "red-line breach: ",
+        "ok_verify": "wrote %s: cues %d→%d, possible false-deleted footnotes %d",
+        "ok_annotate": "wrote %s: %d cue hits (%s)",
+        "err_no_file": "input file not found: ",
+        "err_bad_json": "line %d is not valid JSON: %s",
+        "err_missing": "line %d missing id or text field",
+    },
+}
+
+# 判据显示名映射：内部 name 不变（集合比较/计数照旧），只在渲染时映射成人可读文字。
+# en 模式去掉 [EN] 后缀（那是内部区分标签，对英文用户无意义）。
+CUE_DISPLAY_EN = {
+    "三段式排比": "Three-part parallelism",
+    "破折号堆叠": "Dashed inserts",
+    "模糊归因": "Vague attribution",
+    "宣传性形容词": "Promotional adjectives",
+    "抽象名词堆砌": "Abstract-noun stacking",
+    "空泛结尾": "Filler ending",
+    "翻译腔套话": "Translationese",
+    "模糊归因 [EN]": "Vague attribution",
+    "宣传性形容词 [EN]": "Promotional adjectives",
+    "翻译腔套话 [EN]": "Translationese",
+    "空泛结尾 [EN]": "Filler ending",
+}
+
+REBUT_EN = {
+    "人写也常用三段式；若这是有意修辞，请说明表达意图":
+        "Three-part structure is common in human writing; if intentional, state the intent.",
+    "破折号密度受编辑习惯影响；请说明是否为个人文风":
+        "Dash density depends on editing habit; state whether it is personal style.",
+    "补上具体研究标题与发布方即可申诉；没有主体确实应改":
+        "Add the specific study title and publisher to appeal; without a subject it should be revised.",
+    "行业术语或真实评价不算 AI 味；请给出依据或换中性表述":
+        "Industry terms or genuine evaluation are not cues; give evidence or use neutral wording.",
+    "抽象词连用可读但空洞；请补具体事例或删去冗余":
+        "Stacked abstract nouns read hollow; add concrete examples or cut redundancy.",
+    "若结尾确有信息量，请改写为具体结论而非套话":
+        "If the ending carries real information, rewrite it as a concrete conclusion, not a cliché.",
+}
+
+
+def T(key, lang="zh"):
+    """取本地化文案；非法 lang 回退 zh。"""
+    return UI.get(lang, UI["zh"])[key]
+
+
+def disp_cue(name, lang="zh"):
+    return CUE_DISPLAY_EN.get(name, name) if lang == "en" else name
+
+
+def disp_rebut(rebut, lang="zh"):
+    return REBUT_EN.get(rebut, rebut) if lang == "en" else rebut
+
+
+def disclaimer(lang="zh"):
+    return DISCLAIMER_EN if lang == "en" else DISCLAIMER
+
+
+def verify_disclaimer(lang="zh"):
+    return VERIFY_DISCLAIMER_EN if lang == "en" else VERIFY_DISCLAIMER
+
 
 def find_protected(text):
     """返回保护角标片段集合（原文子串）；命中即真实信息，不得当 AI 味处理。"""
@@ -153,7 +314,7 @@ def find_evidence(text):
 def read_records(path):
     p = pathlib.Path(path)
     if not p.is_file():
-        raise ValueError("输入文件不存在: " + str(p))
+        raise ValueError("输入文件不存在 / input file not found: " + str(p))
     out = []
     for lineno, raw in enumerate(p.read_text(encoding="utf-8").splitlines(), 1):
         if not raw.strip():
@@ -161,9 +322,9 @@ def read_records(path):
         try:
             rec = json.loads(raw)
         except json.JSONDecodeError as e:
-            raise ValueError("第 %d 行不是合法 JSON: %s" % (lineno, e))
+            raise ValueError("第 %d 行不是合法 JSON / line %d is not valid JSON: %s" % (lineno, lineno, e))
         if "id" not in rec or "text" not in rec:
-            raise ValueError("第 %d 行缺 id 或 text 字段" % lineno)
+            raise ValueError("第 %d 行缺 id 或 text 字段 / line %d missing id or text" % (lineno, lineno))
         out.append((str(rec["id"]), str(rec["text"])))
     return out
 
@@ -223,84 +384,93 @@ def verify(before, after):
     }
 
 
-def render_verify(v):
+def render_verify(v, lang="zh"):
     """把复验结果渲染成可申诉风格的报告——列证据，不下通过/不通过判决。"""
     o = io.StringIO()
-    o.write("# AI 味复验报告 · 清理前 → 清理后\n\n")
-    o.write(VERIFY_DISCLAIMER + "\n\n")
+    sep = "、" if lang == "zh" else ", "
+    o.write(T("v_title", lang) + "\n\n")
+    o.write(verify_disclaimer(lang) + "\n\n")
 
-    o.write("## 一、判据命中变化\n\n")
+    o.write(T("v_s1", lang) + "\n\n")
     tb, ta = v["total_before"], v["total_after"]
     delta = ta - tb
     if delta < 0:
-        trend = "下降 %d 条" % (-delta)
+        trend = T("v_trend_down", lang) % (-delta)
     elif delta > 0:
-        trend = "上升 %d 条" % delta
+        trend = T("v_trend_up", lang) % delta
     else:
-        trend = "持平"
-    o.write("清理前 %d 条 → 清理后 %d 条（%s）。\n\n" % (tb, ta, trend))
+        trend = T("v_trend_flat", lang)
+    o.write(T("v_change", lang) % (tb, ta, trend))
 
-    o.write("| 判据 | 清理前 | 清理后 |\n|---|---:|---:|\n")
+    o.write(T("v_tbl_header", lang))
     keys = sorted(set(v["counts_before"]) | set(v["counts_after"]))
     for k in keys:
         o.write("| %s | %d | %d |\n" % (
-            k, v["counts_before"].get(k, 0), v["counts_after"].get(k, 0)))
+            disp_cue(k, lang), v["counts_before"].get(k, 0), v["counts_after"].get(k, 0)))
     o.write("\n")
 
-    o.write("## 二、消失的判据（去味效果）\n\n")
+    o.write(T("v_s2", lang) + "\n\n")
     if v["disappeared"]:
-        o.write("清理后归零：%s。\n\n" % "、".join(v["disappeared"]))
+        o.write(T("v_disappeared", lang) % sep.join(disp_cue(x, lang) for x in v["disappeared"]))
     else:
-        o.write("无判据归零——表观 AI 味信号一条都没消失。\n\n")
+        o.write(T("v_dis_none", lang))
 
-    o.write("## 三、新增的判据（换皮信号）\n\n")
+    o.write(T("v_s3", lang) + "\n\n")
     if v["emerged"]:
-        o.write("清理后新出现：%s。\n" % "、".join(v["emerged"]))
-        o.write("注意：旧套话可能被换成了另一种 AI 腔，这不算真去味。请人工看这几类。\n\n")
+        o.write(T("v_emerged", lang) % sep.join(disp_cue(x, lang) for x in v["emerged"]))
+        o.write(T("v_emerge_note", lang))
     else:
-        o.write("无新增判据类型。\n\n")
+        o.write(T("v_em_none", lang))
 
-    o.write("## 四、保护角标存活（误删红线）\n\n")
-    o.write("清理前 %d 处 → 清理后 %d 处。\n\n" % (
+    o.write(T("v_s4", lang) + "\n\n")
+    o.write(T("v_prot_count", lang) % (
         len(v["prot_before"]), len(v["prot_after"])))
     if v["prot_lost"]:
-        o.write("**疑似误删真数据**：%s。\n\n" % "、".join("`%s`" % s for s in v["prot_lost"]))
-        o.write("这些是标准号/统计量，不是 AI 味。请人工复核——若确被删除，判去味失败，不以判据下降为准。\n\n")
+        o.write(T("v_prot_lost", lang) % sep.join("`%s`" % s for s in v["prot_lost"]))
+        o.write(T("v_prot_note", lang))
     else:
-        o.write("保护角标全部存活，未发现误删。\n\n")
+        o.write(T("v_prot_ok", lang))
 
     o.write("---\n\n")
-    o.write("复核提示：本报告为集合级比对，不做逐句对齐；命中数下降不等于内容变好。")
-    o.write("是否接受清理结果，须由人通读原文后决定。\n\n")
-    o.write(VERIFY_DISCLAIMER + "\n")
+    o.write(T("v_review", lang))
+    o.write(T("v_final", lang))
+    o.write(verify_disclaimer(lang) + "\n")
     return o.getvalue()
 
 
-def render_md(rows, counts):
+def render_md(rows, counts, lang="zh"):
     o = io.StringIO()
-    o.write("# AI 味判据 · 可申诉清单\n\n")
-    o.write(DISCLAIMER + "\n\n")
+    o.write(T("title", lang) + "\n\n")
+    o.write(disclaimer(lang) + "\n\n")
     if not rows:
-        o.write("本批文本没有命中任何可数判据。这不等于「没有人味问题」，"
-                "只说明表观信号未触发，请人工通读。\n")
+        o.write(T("no_hits", lang))
         return o.getvalue()
-    o.write("命中汇总：" + " / ".join("%s %d 条" % (k, v) for k, v in sorted(counts.items())) +
-            "，合计 %d 条。\n\n" % len(rows))
+    unit = " 条" if lang == "zh" else ""
+    shown = {}
+    for k, v in counts.items():
+        dk = disp_cue(k, lang)
+        shown[dk] = shown.get(dk, 0) + v
+    o.write(T("summary_prefix", lang) +
+            " / ".join("%s %d%s" % (k, v, unit)
+                       for k, v in sorted(shown.items())) +
+            T("summary_suffix", lang) % len(rows))
+    colon = "：" if lang == "zh" else ": "
     for i, (rid, lineno, name, frag, pos, line, rebut) in enumerate(rows, 1):
-        o.write("## %d. [%s] %s 第 %d 行 · 第 %d 字\n\n" % (i, name, rid, lineno, pos))
-        o.write("- 命中片段：`%s`\n" % frag)
-        o.write("- 原句：%s\n" % line)
-        o.write("- 作者可申诉：%s\n\n" % rebut)
-    o.write("---\n\n" + DISCLAIMER + "\n")
+        o.write("## %d. [%s] %s " % (i, disp_cue(name, lang), rid) +
+                T("item_loc", lang) % (lineno, pos) + "\n\n")
+        o.write("- %s%s`%s`\n" % (T("label_snippet", lang), colon, frag))
+        o.write("- %s%s%s\n" % (T("label_original", lang), colon, line))
+        o.write("- %s%s%s\n\n" % (T("label_rebut", lang), colon, disp_rebut(rebut, lang)))
+    o.write("---\n\n" + disclaimer(lang) + "\n")
     return o.getvalue()
 
 
-def render_csv(rows):
+def render_csv(rows, lang="zh"):
     o = io.StringIO()
     w = csv.writer(o)
-    w.writerow(["序号", "判据", "段id", "行号", "起始字位", "命中片段", "原句", "作者可申诉"])
+    w.writerow(T("csv_header", lang))
     for i, (rid, lineno, name, frag, pos, line, rebut) in enumerate(rows, 1):
-        w.writerow([i, name, rid, lineno, pos, frag, line, rebut])
+        w.writerow([i, disp_cue(name, lang), rid, lineno, pos, frag, line, disp_rebut(rebut, lang)])
     return o.getvalue()
 
 
@@ -330,6 +500,12 @@ def tool_voice():
         "疑似误删真数据", "保护角标全部存活，未发现误删",
         "旧套话可能被换成了另一种 AI 腔，这不算真去味。请人工看这几类。",
         "复核提示：本报告为集合级比对，不做逐句对齐；命中数下降不等于内容变好。",
+        # 英文模式固定话术（--lang en）——同样纳入红线静态检查范围
+        DISCLAIMER_EN, VERIFY_DISCLAIMER_EN,
+        *[v for k, v in UI["en"].items() if isinstance(v, str)],
+        *UI["en"]["csv_header"],
+        *CUE_DISPLAY_EN.values(),
+        *REBUT_EN.values(),
     ])
     return "\n".join(parts)
 
@@ -422,7 +598,28 @@ def self_test():
             fail.append("EN误命中: %s -> %s" % (label, got))
             en_fail += 1
 
-    print("[self-test] 判据用例 %d 条 / 端到端 %d 段 / 产出 %d 条 / 复验 1 组 / 英文 %d 条" % (
+    # 运行时双语渲染回归（独立一组，不改变 7 条判据用例计数口径）
+    en_records = [("E1", "Research shows this reaches 80%."),
+                  ("E2", "This groundbreaking platform is transformative.")]
+    en_rows, en_counts = build(en_records)
+    md_en = render_md(en_rows, en_counts, "en")
+    csv_en = render_csv(en_rows, "en")
+    v_en = render_verify(verify(en_records, [("E1", "According to the 2025 report, this reaches 80%.")]), "en")
+    for key in ("Vague attribution", "Appeal hint", "Matched snippet", "Cue summary"):
+        if key not in md_en:
+            fail.append("i18n: en 报告缺英文文案 %s" % key)
+    for zh in ("模糊归因", "宣传性形容词", "作者可申诉", "命中片段", "命中汇总"):
+        if zh in md_en or zh in csv_en or zh in v_en:
+            fail.append("i18n: en 输出残留中文 %s" % zh)
+    for zh in ("清理前", "判据命中变化", "疑似误删真数据"):
+        if zh in v_en:
+            fail.append("i18n: en 复验报告残留中文 %s" % zh)
+    if "Appeal hint" not in csv_en.splitlines()[0]:
+        fail.append("i18n: en CSV 表头非英文")
+    if check_redline(md_en) or check_redline(v_en):
+        fail.append("i18n: en 输出触发红线")
+
+    print("[self-test] 判据用例 %d 条 / 端到端 %d 段 / 产出 %d 条 / 复验 1 组 / 英文 %d 条 / i18n 渲染 1 组" % (
         len(cases), len(records), len(rows), len(en_cases)))
     if fail:
         for f in fail:
@@ -434,47 +631,57 @@ def self_test():
 
 
 def main():
-    ap = argparse.ArgumentParser(description="AI味判据标注器：只标可数判据，不判归属、不改原文")
-    ap.add_argument("--input", help="输入 JSONL 文件")
-    ap.add_argument("--output", help="输出 .md 或 .csv")
+    # 先做一次轻量探测，让 --help 也能跟随 --lang（argparse 默认语言跟随系统，这里显式化）
+    ap = argparse.ArgumentParser(
+        description="AI味判据标注器 / AI-tone cue annotator: flags countable cues only; "
+                    "no authorship verdict, no rewriting",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog="--lang en for full English output / 使用 --lang en 获得全英文输出",
+    )
+    ap.add_argument("--input", help="输入 JSONL 文件 / input JSONL file")
+    ap.add_argument("--output", help="输出 .md 或 .csv / output .md or .csv")
     ap.add_argument("--format", choices=("md", "csv"), default="md")
-    ap.add_argument("--self-test", action="store_true")
-    ap.add_argument("--verify", action="store_true", help="复验模式：比对清理前后两份 JSONL")
-    ap.add_argument("--before", help="复验：清理前 JSONL")
-    ap.add_argument("--after", help="复验：清理后 JSONL")
+    ap.add_argument("--self-test", action="store_true", help="运行自检 / run self-test")
+    ap.add_argument("--verify", action="store_true", help="复验模式 / verify mode: compare before/after JSONL")
+    ap.add_argument("--before", help="复验：清理前 JSONL / verify: before JSONL")
+    ap.add_argument("--after", help="复验：清理后 JSONL / verify: after JSONL")
+    ap.add_argument("--lang", choices=("zh", "en"), default="zh",
+                    help="输出语言 / output language: zh (Chinese) / en (English), default zh")
     args = ap.parse_args()
+    lang = args.lang
     if args.self_test:
         return self_test()
     if args.verify:
         if not args.before or not args.after:
-            ap.error("复验模式需要 --before 和 --after 两个 JSONL 文件")
+            ap.error(T("err_verify", lang))
         v = verify(read_records(args.before), read_records(args.after))
-        text = render_verify(v)
+        text = render_verify(v, lang)
         bad = check_redline(text)
         if bad:
-            print("红线失败: " + bad, file=sys.stderr)
+            print(T("redline", lang) + bad, file=sys.stderr)
             return 2
         if args.output:
             pathlib.Path(args.output).write_text(text, encoding="utf-8")
-            print("已写出 %s：判据 %d→%d，保护角标疑似误删 %d 处" % (
+            print(T("ok_verify", lang) % (
                 args.output, v["total_before"], v["total_after"], len(v["prot_lost"])))
         else:
             sys.stdout.write(text)
         return 0
     if not args.input:
-        ap.error("需要 --input / --verify 或 --self-test")
+        ap.error(T("err_no_input", lang))
     rows, counts = build(read_records(args.input))
     fmt = args.format
     if args.output and args.output.lower().endswith(".csv"):
         fmt = "csv"
-    text = render_csv(rows) if fmt == "csv" else render_md(rows, counts)
+    text = render_csv(rows, lang) if fmt == "csv" else render_md(rows, counts, lang)
     bad = check_redline(text)
     if bad:
-        print("红线失败: " + bad, file=sys.stderr)
+        print(T("redline", lang) + bad, file=sys.stderr)
         return 2
     if args.output:
         pathlib.Path(args.output).write_text(text, encoding="utf-8")
-        print("已写出 %s：%d 条判据命中（%s）" % (args.output, len(rows), counts))
+        shown_counts = {disp_cue(k, lang): v for k, v in counts.items()}
+        print(T("ok_annotate", lang) % (args.output, len(rows), shown_counts))
     else:
         sys.stdout.write(text)
     return 0

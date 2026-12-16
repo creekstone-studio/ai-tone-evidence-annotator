@@ -56,7 +56,16 @@ Deleted footnotes → flagged for human review; **a drop in cue count alone neve
 ```bash
 python3 scripts/annotate.py --input draft.jsonl --output cues.md --format md
 # --format csv 输出可归档表格 / archived table output
+# --lang en 全英文输出（报告/CSV/复验/提示），默认 zh / full English output; default zh
 ```
+
+复验 / Verify:
+```bash
+python3 scripts/annotate.py --verify --before before.jsonl --after after.jsonl --output verify.md --lang en
+```
+
+纯英文用户：加 `--lang en`，报告、表头、命令行提示全部英文，无需任何中文知识。
+English-only users: add `--lang en` — report, CSV headers and CLI messages are all in English, no Chinese needed.
 
 自检 / Self-test:
 ```bash

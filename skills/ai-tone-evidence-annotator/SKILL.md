@@ -1,11 +1,11 @@
 ---
 name: ai-tone-evidence-annotator
-version: 1.1.0
+version: 1.2.0
 display_name: AI味判据标注器
 display_name_en: AI Tone Evidence Annotator
 description_zh: 逐句标出「凭什么判有 AI 味」的可数判据（三段式、破折号密度、模糊归因、宣传词、抽象名词堆砌、空泛结尾），附原句与命中位置，输出可申诉清单；另可复验去味效果——比对清理前后判据变化、抓换皮与误删真数据。只标不改，不判是否 AI 生成。
 description_en: Annotate countable surface cues behind an "AI-sounding" verdict (three-part parallelism, dash density, vague attribution, promotional words, abstract-noun stacking, filler endings) with exact snippets and positions; also verify de-AI-ing by comparing before/after cues, catching cosmetic swaps and deleted real footnotes. Flags evidence, never decides authorship.
-description: 对文本逐句给出可数、可解释的 AI 味判据：三段式排比、破折号堆叠、模糊归因、宣传性形容词、抽象名词堆砌、空泛结尾。每条附命中片段、原句、字位与作者可申诉理由，只标不改、不判归属、不给 AI 率。另支持复验模式：比对清理前后两份文本，报告判据增减、换皮信号与保护角标误删。触发场景：AI味检测、文章判据、审稿复核、去AI味前先看清判据、去AI味效果复验、可申诉清单、tone evidence、AI writing cues。Use to show why a text reads AI-ish without labeling who wrote it, and to verify whether a de-AI-ing pass actually worked. Never rewrites, never gives an AI probability.
+description: 对文本逐句给出可数、可解释的 AI 味判据：三段式排比、破折号堆叠、模糊归因、宣传性形容词、抽象名词堆砌、空泛结尾。每条附命中片段、原句、字位与作者可申诉理由，只标不改、不判归属、不给 AI 率。另支持复验模式：比对清理前后两份文本，报告判据增减、换皮信号与保护角标误删。触发场景：AI味检测、文章判据、审稿复核、去AI味前先看清判据、去AI味效果复验、可申诉清单、tone evidence、AI writing cues。Use to show why a text reads AI-ish without labeling who wrote it, and to verify whether a de-AI-ing pass actually worked. Never rewrites, never gives an AI probability. 语言规则 Language rule —— 当用户用英文提问或文本/受众为英文时，运行脚本一律加 --lang en，使报告、CSV、提示、判据名全英文；中文用户用默认 zh。When the user writes in English or the audience is English, always pass --lang en so the entire output is English; default zh for Chinese users.
 examples_zh:
 - "标出这篇文章里哪些句子被判有 AI 味，附判据和原句"
 - "审稿人要复核，给我一份可申诉的 AI 味判据清单"
@@ -16,6 +16,7 @@ examples_en:
 - "Give me an appealable list of tone cues for a reviewer to check"
 - "Before rewriting, show me the evidence behind the AI-tone verdict"
 - "Here are the before and after drafts — verify whether the de-AI-ing worked and no real footnotes were lost"
+- "Flag the AI-ish cues in this English draft — output everything in English"
 agent_created: true
 ---
 
@@ -46,7 +47,9 @@ If asked to "just decide if it's AI", "give an AI score", or "rewrite away the A
    ```bash
    python3 scripts/annotate.py --input draft.jsonl --output cues.md --format md
    # --format csv 输出可归档表 / archived table output
+   # --lang en 全英文输出 / full English output (default zh)
    ```
+   纯英文用户加 `--lang en`：报告、CSV 表头、命令行提示、判据名全部英文。English-only users: pass `--lang en` — report, CSV headers, CLI messages and cue names are all in English.
 3. 每条判据给：判据名、命中片段、原句、起始字位、作者可申诉理由（中英文案各自对应）。Each cue: name, matched snippet, original line, position, appeal reason (ZH/EN copy as appropriate).
 4. 作者逐条反驳、审稿人逐条复核——这一步由人做，工具不代替。Author appeals, reviewer verifies — this step is human, not delegated to the tool.
 
@@ -57,7 +60,7 @@ If asked to "just decide if it's AI", "give an AI score", or "rewrite away the A
 1. 两份文本各整理成 JSONL（`before.jsonl` / `after.jsonl`），`id` 不必对应——集合级比对，不做逐句对齐。IDs need not match — set-level comparison, no sentence alignment.
 2. 运行 / Run:
    ```bash
-   python3 scripts/annotate.py --verify --before before.jsonl --after after.jsonl --output verify.md
+   python3 scripts/annotate.py --verify --before before.jsonl --after after.jsonl --output verify.md --lang en
    ```
 3. 报告四项 / Four parts: 判据命中变化 cue count (before→after)、消失的判据 disappeared cues（去味效果 de-AI effect）、新增的判据 new cues（换皮信号 cosmetic-swap signal）、保护角标存活 protected-footnote survival（误删红线 false-deletion red line）。
 4. 保护角标 = 真实标准号/统计量（ISO 9001、GB/T、n=312、p<0.01、SEC 10-K、arXiv 等）。清理后消失＝疑似误删真数据，标出请人复核，**不以判据下降为准判成功**。Footnotes are real standards/statistics; if they vanish after cleanup, flag for human review — **a cue-count drop alone never counts as success**.
