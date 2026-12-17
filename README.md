@@ -9,6 +9,49 @@ Annotates countable, explainable surface cues sentence by sentence, with the mat
 **给谁用**：审稿人复核稿件要有据可查；投稿作者被判「AI 味」要能逐条申诉；编辑在去 AI 味前要先看清判据落在哪。三者要的是同一件事——**看见证据，而不是接受判决**。
 **Who it's for**: reviewers who need checkable evidence, authors who need to appeal a flag line by line, editors who want to see the cues before rewriting. All three want the same thing — **to see the evidence, not just a verdict**.
 
+## 一眼看懂 · See it work
+
+别的工具先判你「有 AI 味」再帮你改；这里反过来——**不替你改，只把「凭什么判」摊成一张能逐条反驳的清单**。裁决权在你，不在工具。
+Other tools flag you "AI-ish" then rewrite it. This one reverses the order — **it never rewrites; it lays out the evidence so you can appeal every line**. The verdict is yours, not the tool's.
+
+输入 / Input：
+```jsonl
+{"id": "A1", "text": "研究表明，这一革命性方案赋能行业生态，实现了跨越式发展。综上所述，具有重要意义。"}
+```
+
+真实输出 / Real output（脚本实跑，逐字节选；原文件首尾的免责声明在此省略）：
+
+```
+命中汇总：宣传性形容词 2 条 / 模糊归因 1 条 / 空泛结尾 1 条，合计 4 条。
+
+## 1. [模糊归因] A1 第 1 行 · 第 1 字
+
+- 命中片段：`研究表明`
+- 原句：研究表明，这一革命性方案赋能行业生态，实现了跨越式发展。综上所述，具有重要意义。
+- 作者可申诉：补上具体研究标题与发布方即可申诉；没有主体确实应改
+
+## 2. [宣传性形容词] A1 第 1 行 · 第 8 字
+
+- 命中片段：`革命性`
+- 原句：研究表明，这一革命性方案赋能行业生态，实现了跨越式发展。综上所述，具有重要意义。
+- 作者可申诉：行业术语或真实评价不算 AI 味；请给出依据或换中性表述
+
+## 3. [宣传性形容词] A1 第 1 行 · 第 13 字
+
+- 命中片段：`赋能`
+- 原句：研究表明，这一革命性方案赋能行业生态，实现了跨越式发展。综上所述，具有重要意义。
+- 作者可申诉：行业术语或真实评价不算 AI 味；请给出依据或换中性表述
+
+## 4. [空泛结尾] A1 第 1 行 · 第 29 字
+
+- 命中片段：`综上所述，具有重要意义`
+- 原句：研究表明，这一革命性方案赋能行业生态，实现了跨越式发展。综上所述，具有重要意义。
+- 作者可申诉：若结尾确有信息量，请改写为具体结论而非套话
+```
+
+> 判据是可讨论的证据，不是判决书。命中不等于结论——这就是为什么这份清单值得收藏，也是为什么值得你开 issue 挑错。
+> A cue is discussable evidence, not a verdict. A hit is not a conclusion — that's why this list is worth bookmarking, and why it's worth opening an issue when it's wrong.
+
 ## 为什么 · Why
 
 投稿人被告知「有 AI 味」却不知哪句触发，审稿人只有结论无法复核；市面上的去 AI 味工具都在「帮你改」，没人告诉你「凭什么判」。本工具补这个反向位：把判据摊开，让人自己申诉。
