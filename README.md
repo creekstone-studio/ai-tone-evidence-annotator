@@ -6,6 +6,9 @@
 逐句标出可数、可解释的 AI 味表观判据，附命中片段、原句与字位，输出**可申诉清单**。中英文文本都支持。
 Annotates countable, explainable surface cues sentence by sentence, with the matched snippet, original line and position — output is an **appealable list**. Works on both Chinese and English text.
 
+**给谁用**：审稿人复核稿件要有据可查；投稿作者被判「AI 味」要能逐条申诉；编辑在去 AI 味前要先看清判据落在哪。三者要的是同一件事——**看见证据，而不是接受判决**。
+**Who it's for**: reviewers who need checkable evidence, authors who need to appeal a flag line by line, editors who want to see the cues before rewriting. All three want the same thing — **to see the evidence, not just a verdict**.
+
 ## 为什么 · Why
 
 投稿人被告知「有 AI 味」却不知哪句触发，审稿人只有结论无法复核；市面上的去 AI 味工具都在「帮你改」，没人告诉你「凭什么判」。本工具补这个反向位：把判据摊开，让人自己申诉。
@@ -87,6 +90,16 @@ python3 scripts/annotate.py --self-test
 ```bash
 npx skills add creekstone-studio/ai-tone-evidence-annotator
 ```
+
+## 反馈 · Feedback
+
+判据判错了、漏判了，或误报了人写的内容？开一个 issue，判据会随真实反馈迭代。判据误报与漏报同样重要——这份清单的价值在于可申诉，你的反例就是下一次修正的依据。
+A cue is wrong, missed, or flags human writing by mistake? Open an issue — cues evolve with real feedback. False positives matter as much as misses: this list is valuable because it is appealable, and your counterexample is the next fix.
+
+开 issue 时附上三样，判据就能定位：**原句**（逐字）、**命中的判据名**、**你期望的结果**（该判 / 不该判，为什么）。复验模式的问题请加 `[verify]` 前缀。
+To make a cue fixable, include three things in the issue: **the original line** (verbatim), **the cue name that fired**, and **what you expected** (flagged or not, and why). Prefix verify-mode issues with `[verify]`.
+
+→ 提 issue / Open an issue: https://github.com/creekstone-studio/ai-tone-evidence-annotator/issues
 
 ## 许可 · License
 
