@@ -619,13 +619,13 @@ def self_test():
     if check_redline(md_en) or check_redline(v_en):
         fail.append("i18n: en 输出触发红线")
 
-    print("[self-test] 判据用例 %d 条 / 端到端 %d 段 / 产出 %d 条 / 复验 1 组 / 英文 %d 条 / i18n 渲染 1 组" % (
+    print("[self-test] cue cases %d / end-to-end %d / rows %d / verify 1 / EN cases %d / i18n render 1" % (
         len(cases), len(records), len(rows), len(en_cases)))
     if fail:
         for f in fail:
             print("  FAIL " + f)
         return 1
-    print("[self-test] PASS %d/%d（+复验 1 组 +英文 %d 条）" % (
+    print("[self-test] PASS %d/%d (+1 verify group, +%d EN cases)" % (
         len(cases), len(cases), len(en_cases)))
     return 0
 
@@ -633,22 +633,32 @@ def self_test():
 def main():
     # 先做一次轻量探测，让 --help 也能跟随 --lang（argparse 默认语言跟随系统，这里显式化）
     ap = argparse.ArgumentParser(
-        description="AI味判据标注器 / AI-tone cue annotator: flags countable cues only; "
+        description="AI-tone cue annotator: flags countable cues only; "
                     "no authorship verdict, no rewriting",
         formatter_class=argparse.RawDescriptionHelpFormatter,
-        epilog="--lang en for full English output / 使用 --lang en 获得全英文输出",
+        epilog="Output language follows the input text; override with --lang zh|en",
     )
-    ap.add_argument("--input", help="输入 JSONL 文件 / input JSONL file")
-    ap.add_argument("--output", help="输出 .md 或 .csv / output .md or .csv")
+    ap.add_argument("--input", help="input JSONL file")
+    ap.add_argument("--output", help="output .md or .csv")
     ap.add_argument("--format", choices=("md", "csv"), default="md")
-    ap.add_argument("--self-test", action="store_true", help="运行自检 / run self-test")
-    ap.add_argument("--verify", action="store_true", help="复验模式 / verify mode: compare before/after JSONL")
-    ap.add_argument("--before", help="复验：清理前 JSONL / verify: before JSONL")
-    ap.add_argument("--after", help="复验：清理后 JSONL / verify: after JSONL")
-    ap.add_argument("--lang", choices=("zh", "en"), default="zh",
-                    help="输出语言 / output language: zh (Chinese) / en (English), default zh")
+    ap.add_argument("--self-test", action="store_true", help="run self-test")
+    ap.add_argument("--verify", action="store_true", help="verify mode: compare before/after JSONL")
+    ap.add_argument("--before", help="verify: before JSONL")
+    ap.add_argument("--after", help="verify: after JSONL")
+    ap.add_argument("--lang", choices=("auto", "zh", "en"), default="auto",
+                    help="output language: auto (CJK input -> zh, else en) / zh / en; default auto")
     args = ap.parse_args()
-    lang = args.lang
+    if args.lang == "auto":
+        probe = ""
+        for _f in (args.input, args.before, args.after):
+            if _f:
+                try:
+                    probe += pathlib.Path(_f).read_text(encoding="utf-8", errors="ignore")
+                except OSError:
+                    pass
+        lang = "zh" if re.search(r"[\u4e00-\u9fff]", probe) else "en"
+    else:
+        lang = args.lang
     if args.self_test:
         return self_test()
     if args.verify:
